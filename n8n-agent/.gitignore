@@ -1,0 +1,7 @@
+.env
+*.log
+.n8n/
+workflows/
+credentials/
+node_modules/
+.DS_Store
