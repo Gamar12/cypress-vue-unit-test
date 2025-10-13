@@ -1,0 +1,86 @@
+{
+  "name": "Cypress Test Agent",
+  "description": "Agent for running Cypress tests with n8n automation",
+  "version": "1.0.0",
+  "workflows": [
+    {
+      "name": "Run Cypress Tests",
+      "trigger": "webhook",
+      "nodes": [
+        {
+          "id": "webhook",
+          "type": "n8n-nodes-base.webhook",
+          "parameters": {
+            "path": "cypress-tests",
+            "httpMethod": "POST"
+          }
+        },
+        {
+          "id": "run-cypress",
+          "type": "n8n-nodes-base.executeCommand",
+          "parameters": {
+            "command": "cd /workspace && npm run cy:run"
+          }
+        },
+        {
+          "id": "parse-results",
+          "type": "n8n-nodes-base.code",
+          "parameters": {
+            "jsCode": "// Parse Cypress test results\nconst results = $input.first().json;\nreturn {\n  success: results.exitCode === 0,\n  tests: results.tests,\n  failures: results.failures,\n  duration: results.duration\n};"
+          }
+        },
+        {
+          "id": "send-notification",
+          "type": "n8n-nodes-base.slack",
+          "parameters": {
+            "channel": "#testing",
+            "text": "Cypress tests completed: {{ $json.success ? 'PASSED' : 'FAILED' }}"
+          }
+        }
+      ],
+      "connections": {
+        "webhook": {
+          "main": [
+            [
+              {
+                "node": "run-cypress",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "run-cypress": {
+          "main": [
+            [
+              {
+                "node": "parse-results",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "parse-results": {
+          "main": [
+            [
+              {
+                "node": "send-notification",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "credentials": {
+    "slack": {
+      "type": "slack",
+      "data": {
+        "token": "YOUR_SLACK_TOKEN"
+      }
+    }
+  }
+}
